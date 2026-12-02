@@ -2,7 +2,6 @@
 // app.js · UD03 · Proyecto de facturación
 // Ámbito: (escribe aquí el tuyo: Hotel, Gimnasio, Taller, Autoescuela o Restaurante)
 // =============================================================================
-
 "use strict";
 // Funciones de pintado que se dan hechas (ver ui.js).
 import { pintarFicha, pintarTabla, mostrarEstado } from "./ui.js";
