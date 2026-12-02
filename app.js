@@ -1,29 +1,31 @@
 // =============================================================================
 // app.js · UD03 · Proyecto de facturación
-// Ámbito: (escribe aquí el tuyo: Hotel, Gimnasio, Taller, Autoescuela o Restaurante)
+// Ámbito: Gimnasio
 // =============================================================================
 "use strict";
-// Funciones de pintado que se dan hechas (ver ui.js).
+
 import { pintarFicha, pintarTabla, mostrarEstado } from "./ui.js";
 
-// Prueba de carga: si ves este mensaje en la consola, el script está enlazado.
 console.log("app.js cargado correctamente");
 mostrarEstado("app.js cargado correctamente");
 
-//configuracion común a todas las facturas
+// 1. Objeto configuracion congelado con el IVA del ámbito (21 %) y la moneda
 const configuracion = Object.freeze({
     iva: 0.21,
     moneda: "€",
 });
 
-// // Datos del emisor con propiedades abreviadas: la clave coincide con la variable.
-const nombre = "Aura fit";
+// Si quitas el comentario de la siguiente línea, la consola muestra un TypeError:
+// configuracion.iva = 0.10;
+
+// 2. Objeto del emisor (tu negocio) con propiedades abreviadas
+const nombre = "Aura Fit";
 const cif = "B12345678";
 const ciudad = "Jaén";
-const proovedor = { nombre, cif, ciudad };
+const emisor = { nombre, cif, ciudad };
 
-// Factura principal: datos simples y dos objetos anidados (cliente y proveedor).
-const Recibo_de_cuota = {
+// 3. Factura / Recibo de cuota con cliente, emisor y objeto anidado propio "socio"
+const factura = {
     numero: "2026-001",
     fecha: "2026-01-15",
     cliente: {
@@ -32,67 +34,51 @@ const Recibo_de_cuota = {
         email: "juan.perez@ejemplo.com",
         ciudad: "Jaén",
     },
-    proovedor,
-    concepto: "Cuota mensual de gimnasio",
-    unidades: 1,
-    precio: 30,
-    iva: configuracion.iva,
-   
+    socio: {
+        numeroSocio: "SOC-042",
+        tarifa: "completa", // "completa" o "mañanas"
+    },
+    emisor,
+    concepto: "Cuota mensual",
+    unidades: 1, // meses
+    precioUnitario: 30, // precio de la cuota
+    pagada: true,
+    observaciones: "Domiciliación activa",
 };
 
-// Datos de la cuota mensual: objeto con propiedades simples y una anidada (configuración).
-const concepto = {
-    concepto: "Cuota mensual de gimnasio",
-    unidades: 1,
-    precio: 30,
-    iva: configuracion.iva,
+// 4. Lectura con punto, corchetes y variable "campo"
+console.log("Número (punto):", factura.numero);
+console.log("Socio / cliente (punto):", factura.cliente.nombre);
+console.log("Número de socio (punto):", factura.socio.numeroSocio);
+console.log("Tarifa (punto):", factura.socio.tarifa);
+console.log("Concepto (corchetes):", factura["concepto"]);
+
+const campo = "concepto";
+console.log("factura.campo:", factura.campo); // undefined
+console.log("factura[campo]:", factura[campo]); // "Cuota mensual"
+
+// 5. Cambiar el valor de una propiedad, añadir una nueva y eliminar otra
+factura.pagada = false;
+factura.metodoPago = "Tarjeta";
+delete factura.observaciones;
+
+// 6. Calcular importe (unidades × precioUnitario) y pintar la ficha
+const importe = factura.unidades * factura.precioUnitario;
+
+const titulo = `Recibo de cuota · ${factura.numero}`;
+const datos = {
+    Fecha: factura.fecha,
+    Estado: factura.pagada ? "Pagada" : "Pendiente",
+    "Método de pago": factura.metodoPago,
+    Emisor: `${factura.emisor.nombre} (${factura.emisor.cif}) - ${factura.emisor.ciudad}`,
+    "Socio / socia": `${factura.cliente.nombre} (${factura.cliente.nif})`,
+    "Número de socio": factura.socio.numeroSocio,
+    Tarifa: factura.socio.tarifa,
+    Concepto: factura.concepto,
+    Meses: factura.unidades,
+    "Precio unitario": `${factura.precioUnitario.toFixed(2)} ${configuracion.moneda}`,
+    IVA: `${(configuracion.iva * 100).toFixed(0)} %`,
+    Importe: `${importe.toFixed(2)} ${configuracion.moneda}`,
 };
 
-const unidades = {
-    tipo: "mes",
-    cantidad: 1,
-    precio: 30,
-    iva: configuracion.iva,
-} // Datos del tipo de pago
-const tipoPago = {
-    transeferencia: {
-        nombre: "Transferencia bancaria",
-        comision: 0,
-        precio: 30,
-    },
-    tarjeta: {
-        nombre: "Pago con tarjeta",
-        comision: 0.02,
-        precio: 30,
-    },
-    efectivo: {
-        nombre: "Pago en efectivo",
-        comision: 0,
-        precio: 30,
-    },
-}
-// Datos de los clientes
-const tipo_cliente = {
-   socio: {
-    nombre: "Juan Pérez",
-    nif: "12345678A",
-    email: "juan.perez@ejemplo.com",
-    ciudad: "Jaén",
-    telefono: "123456789",
-    fecha_alta: "2026-01-15",
-    cuota_mensual: 30,
-    socio: "Activo",
-    numero_socio: "2026-001",
-   },
-   no_socio: {
-    nombre: "María López",
-    nif: "87654321B",
-    email: "maria.lopez@ejemplo.com",
-    ciudad: "Jaén",
-    telefono: "987654321",
-    fecha_alta: "2026-01-15",
-    cuota_mensual: 20,
-    socio: "Inactivo",
-   
-   }
-}
+pintarFicha("#ficha-principal", titulo, datos);
