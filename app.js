@@ -1,7 +1,7 @@
 // =============================================================================
 // app.js · UD03 · Proyecto de facturación
 // Ámbito: Gimnasio
-// Estado: solución acumulada hasta el apartado 1.3
+// Estado: solución acumulada hasta el apartado 1.4
 // =============================================================================
 "use strict";
 
@@ -131,6 +131,9 @@ function pintarFacturas() {
     "Socio / socia": `${factura.cliente.nombre} (${factura.cliente.nif})`,
     "Número de socio": factura.socio.numeroSocio,
     Tarifa: factura.socio.tarifa,
+    "Envío a": factura.cliente.direccion?.ciudad ?? "Sin indicar",
+    Teléfono: factura.cliente.telefono ?? "Sin indicar",
+    Domiciliación: factura.socio.domiciliacion?.iban ?? "Pago en recepción",
     Concepto: factura.concepto,
     Meses: factura.unidades,
     "Precio unitario": `${factura.precioUnitario} ${configuracion.moneda}`,
@@ -145,6 +148,9 @@ function pintarFacturas() {
     Email: duplicado.cliente.email,
     "Número de socio": duplicado.socio.numeroSocio,
     Tarifa: duplicado.socio.tarifa,
+    "Envío a": duplicado.cliente.direccion?.ciudad ?? "Sin indicar",
+    Teléfono: duplicado.cliente.telefono ?? "Sin indicar",
+    Domiciliación: duplicado.socio.domiciliacion?.iban ?? "Pago en recepción",
     Concepto: duplicado.concepto,
     Unidades: duplicado.unidades,
     Base: `${duplicado.calcularBase()} ${configuracion.moneda}`,
@@ -154,14 +160,35 @@ function pintarFacturas() {
   });
 }
 
-pintarFacturas();
-
 const botonRecalcular = document.querySelector("#recalcular");
 
-
+// Incorrecto: botonRecalcular.addEventListener("click", factura.calcularTotal);
+// Falla porque el navegador llama a la función con `this` apuntando al botón
+// (o `undefined` en un módulo), que no tiene calcularBase(), lanzando TypeError.
 
 botonRecalcular.addEventListener("click", () => {
   factura.unidades += 1;
   pintarFacturas();
   mostrarEstado(`Total recalculado: ${factura.calcularTotal()} ${configuracion.moneda}`);
 });
+
+
+// -----------------------------------------------------------------------------
+// 1.4 · Encadenamiento opcional ?.
+// Reto: mostrar la ficha aunque falten datos opcionales (dirección de envío,
+// teléfono o domiciliación), con valores por defecto donde falte un dato.
+// -----------------------------------------------------------------------------
+
+// Comprobación de TypeError al leer una propiedad dentro de algo que no existe:
+// console.log(factura.cliente.direccion.ciudad); // TypeError: direccion es undefined
+
+console.log(factura.cliente.direccion?.ciudad ?? "Sin indicar");
+console.log(factura.cliente.telefono ?? "Sin indicar");
+
+// Añadimos una dirección de envío solo al duplicado.
+duplicado.cliente.direccion = { calle: "Gran Vía 10", ciudad: "Málaga" };
+
+// Llamada segura a un método inexistente.
+factura.enviarPorEmail?.();
+
+pintarFacturas();
