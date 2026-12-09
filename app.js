@@ -1,7 +1,7 @@
 // =============================================================================
 // app.js · UD03 · Proyecto de facturación
 // Ámbito: Gimnasio
-// 
+// Estado: solución acumulada hasta el apartado 1.3
 // =============================================================================
 "use strict";
 
@@ -14,68 +14,116 @@ import { pintarFicha, pintarTabla, mostrarEstado } from "./ui.js";
 // emisor; consultar y actualizar propiedades y mostrar la ficha.
 // -----------------------------------------------------------------------------
 
-// 1. Objeto configuración congelado con IVA (21 %) y moneda
 const configuracion = Object.freeze({
-    iva: 0.21,
-    moneda: "€",
+  iva: 0.21,
+  moneda: "€"
 });
 
-// Si descomentas la siguiente línea, aparecerá un TypeError:
-// configuracion.iva = 0.10;
-
-// 2. Objeto del emisor
 const nombre = "Aura Fit";
 const cif = "B12345678";
 const ciudad = "Jaén";
-
 const emisor = { nombre, cif, ciudad };
 
-// 3. Factura principal: datos simples y objetos anidados (cliente, socio y emisor)
 const factura = {
-    numero: "F-2026-0001",
-    fecha: "2026-01-15",
-
-    cliente: {
-        nombre: "Juan Pérez",
-        nif: "12345678A",
-        email: "juan.perez@ejemplo.com",
-        ciudad: "Jaén",
-    },
-
-    socio: {
-        numeroSocio: "SOC-042",
-        tarifa: "completa",
-    },
-
-    emisor,
-    concepto: "Cuota mensual",
-    unidades: 1,
-    precioUnitario: 30,
-    pagada: true,
-    observaciones: "Domiciliación activa",
+  numero: "F-2026-0001",
+  fecha: "2026-01-15",
+  cliente: {
+    nombre: "Juan Pérez",
+    nif: "12345678A",
+    email: "juan.perez@ejemplo.com",
+    ciudad: "Jaén"
+  },
+  socio: {
+    numeroSocio: "SOC-042",
+    tarifa: "completa"
+  },
+  emisor,
+  concepto: "Cuota mensual",
+  unidades: 1,
+  precioUnitario: 30,
+  pagada: true,
+  observaciones: "Domiciliación activa"
 };
 
-// 4. Lectura de propiedades con punto y corchetes
-console.log("Número (punto):", factura.numero);
-console.log("Socio / cliente (punto):", factura.cliente.nombre);
-console.log("Número de socio:", factura.socio.numeroSocio);
-console.log("Tarifa:", factura.socio.tarifa);
-console.log("Concepto (corchetes):", factura["concepto"]);
+console.log(factura.numero);
+console.log(factura["precioUnitario"]);
+console.log(factura.cliente.email);
+console.log(factura.socio.numeroSocio);
+console.log(factura.socio.tarifa);
 
 const campo = "concepto";
+console.log(factura[campo]);
+console.log(factura.campo);
 
-console.log("factura.campo:", factura.campo);
-console.log("factura[campo]:", factura[campo]);
-
-// 5. Modificar, añadir y eliminar propiedades
 factura.pagada = false;
 factura.metodoPago = "Tarjeta";
 delete factura.observaciones;
 
-// 6. Calcular el importe y pintar la ficha principal
-const importe = factura.unidades * factura.precioUnitario;
+// configuracion.iva = 0.10; // TypeError: el objeto está congelado.
 
-pintarFicha("#ficha-principal", `Factura ${factura.numero}`, {
+
+// -----------------------------------------------------------------------------
+// 1.2 · Referencias y copia
+// Reto: crear la factura F-2026-0002 para el mismo socio a partir de la
+// primera, sin modificar la original, y mostrarla en #oferta.
+// -----------------------------------------------------------------------------
+
+const alias = factura;
+console.log(alias === factura);
+
+const copiaSuperficial = { ...factura, numero: "F-2026-0002" };
+console.log(copiaSuperficial === factura);
+console.log(copiaSuperficial.cliente === factura.cliente);
+console.log(copiaSuperficial.socio === factura.socio);
+
+const duplicado = structuredClone(factura);
+duplicado.numero = "F-2026-0002";
+duplicado.unidades = 2;
+duplicado.socio.tarifa = "mañanas";
+duplicado.cliente.email = "juan.perez.jaen@ejemplo.com";
+
+console.log(factura.cliente.email);
+console.log(duplicado.cliente.email);
+console.log(factura.socio.tarifa);
+console.log(duplicado.socio.tarifa);
+
+
+// -----------------------------------------------------------------------------
+// 1.3 · Métodos y this
+// Reto: calcular la base, el descuento (si socio.tarifa es "mañanas"), el IVA
+// y el total con métodos, y conectar el botón «Recalcular total».
+// -----------------------------------------------------------------------------
+
+const operaciones = {
+  calcularBase() {
+    return this.unidades * this.precioUnitario;
+  },
+  calcularDescuento() {
+    return this.socio && this.socio.tarifa === "mañanas"
+      ? this.calcularBase() * 0.10
+      : 0;
+  },
+  calcularIva() {
+    return (this.calcularBase() - this.calcularDescuento()) * configuracion.iva;
+  },
+  calcularTotal() {
+    return (this.calcularBase() - this.calcularDescuento()) + this.calcularIva();
+  }
+};
+
+// Se asignan después de duplicar porque structuredClone() no copia funciones.
+factura.calcularBase = operaciones.calcularBase;
+factura.calcularDescuento = operaciones.calcularDescuento;
+factura.calcularIva = operaciones.calcularIva;
+factura.calcularTotal = operaciones.calcularTotal;
+
+duplicado.calcularBase = operaciones.calcularBase;
+duplicado.calcularDescuento = operaciones.calcularDescuento;
+duplicado.calcularIva = operaciones.calcularIva;
+duplicado.calcularTotal = operaciones.calcularTotal;
+
+function pintarFacturas() {
+  pintarFicha("#ficha-principal", `Factura ${factura.numero}`, {
     Fecha: factura.fecha,
     Estado: factura.pagada ? "Pagada" : "Pendiente",
     "Método de pago": factura.metodoPago,
@@ -85,42 +133,35 @@ pintarFicha("#ficha-principal", `Factura ${factura.numero}`, {
     Tarifa: factura.socio.tarifa,
     Concepto: factura.concepto,
     Meses: factura.unidades,
-    "Precio unitario": `${factura.precioUnitario.toFixed(2)} ${configuracion.moneda}`,
-    IVA: `${(configuracion.iva * 100).toFixed(0)} %`,
-    Importe: `${importe.toFixed(2)} ${configuracion.moneda}`,
-});
+    "Precio unitario": `${factura.precioUnitario} ${configuracion.moneda}`,
+    Base: `${factura.calcularBase()} ${configuracion.moneda}`,
+    Descuento: `${factura.calcularDescuento()} ${configuracion.moneda}`,
+    IVA: `${factura.calcularIva()} ${configuracion.moneda}`,
+    Total: `${factura.calcularTotal()} ${configuracion.moneda}`
+  });
 
-
-// -----------------------------------------------------------------------------
-// 1.2 · Referencias y copia
-// Reto: crear la factura F-2026-0002 para el mismo socio a partir de la
-// primera, sin modificar la original, y mostrarla en #oferta.
-// -----------------------------------------------------------------------------
-
-// Asignar NO copia: alias y factura son el mismo objeto.
-const alias = factura;
-console.log(alias === factura); // true
-
-// La copia superficial crea otro objeto exterior, pero comparte los anidados.
-const copiaSuperficial = { ...factura, numero: "F-2026-0002" };
-console.log(copiaSuperficial === factura);                 // false: objetos distintos
-console.log(copiaSuperficial.cliente === factura.cliente); // true: el cliente es compartido
-console.log(copiaSuperficial.socio === factura.socio);     // true: el socio es compartido
-
-//structuredClone() copia también los objetos anidados.
-const duplicado = structuredClone(factura);
-duplicado.numero = "F-2026-0002";
-duplicado.unidades = 2;
-duplicado.cliente.email = "juan.perez.jaen@ejemplo.com";
-
-console.log(factura.cliente.email);   // juan.perez@ejemplo.com: la original no cambia
-console.log(duplicado.cliente.email); // juan.perez.jaen@ejemplo.com
-
-// Mostrar el duplicado en la página (#oferta).
-pintarFicha("#oferta", `Factura ${duplicado.numero}`, {
+  pintarFicha("#oferta", `Factura ${duplicado.numero}`, {
     Cliente: duplicado.cliente.nombre,
     Email: duplicado.cliente.email,
+    "Número de socio": duplicado.socio.numeroSocio,
+    Tarifa: duplicado.socio.tarifa,
     Concepto: duplicado.concepto,
     Unidades: duplicado.unidades,
-    Importe: `${duplicado.unidades * duplicado.precioUnitario} ${configuracion.moneda}`,
+    Base: `${duplicado.calcularBase()} ${configuracion.moneda}`,
+    Descuento: `${duplicado.calcularDescuento()} ${configuracion.moneda}`,
+    IVA: `${duplicado.calcularIva()} ${configuracion.moneda}`,
+    Total: `${duplicado.calcularTotal()} ${configuracion.moneda}`
+  });
+}
+
+pintarFacturas();
+
+const botonRecalcular = document.querySelector("#recalcular");
+
+
+
+botonRecalcular.addEventListener("click", () => {
+  factura.unidades += 1;
+  pintarFacturas();
+  mostrarEstado(`Total recalculado: ${factura.calcularTotal()} ${configuracion.moneda}`);
 });
