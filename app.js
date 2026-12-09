@@ -1,19 +1,16 @@
 // =============================================================================
 // app.js · UD03 · Proyecto de facturación
-// Ámbito: Gimnasio (Aura Fit)
-// Estado: solución acumulada hasta el apartado 1.2
+// Ámbito: Gimnasio
+// 
 // =============================================================================
 "use strict";
 
 import { pintarFicha, pintarTabla, mostrarEstado } from "./ui.js";
 
-console.log("app.js cargado correctamente");
-mostrarEstado("app.js cargado correctamente");
-
 
 // -----------------------------------------------------------------------------
 // 1.1 · Objetos literales
-// Reto: representar la factura/recibo principal con sus datos, su socio y su
+// Reto: representar la factura principal con sus datos, su socio y su
 // emisor; consultar y actualizar propiedades y mostrar la ficha.
 // -----------------------------------------------------------------------------
 
@@ -33,7 +30,7 @@ const ciudad = "Jaén";
 
 const emisor = { nombre, cif, ciudad };
 
-// 3. Factura principal: datos simples y objetos anidados (cliente/socio y emisor)
+// 3. Factura principal: datos simples y objetos anidados (cliente, socio y emisor)
 const factura = {
     numero: "F-2026-0001",
     fecha: "2026-01-15",
@@ -100,37 +97,30 @@ pintarFicha("#ficha-principal", `Factura ${factura.numero}`, {
 // primera, sin modificar la original, y mostrarla en #oferta.
 // -----------------------------------------------------------------------------
 
-// Asignar NO copia: alias y factura apuntan al mismo objeto
+// Asignar NO copia: alias y factura son el mismo objeto.
 const alias = factura;
 console.log(alias === factura); // true
 
-// La copia superficial crea otro objeto exterior, pero comparte los anidados
+// La copia superficial crea otro objeto exterior, pero comparte los anidados.
 const copiaSuperficial = { ...factura, numero: "F-2026-0002" };
-console.log(copiaSuperficial === factura);               // false
-console.log(copiaSuperficial.cliente === factura.cliente); // true
-console.log(copiaSuperficial.socio === factura.socio);     // true
+console.log(copiaSuperficial === factura);                 // false: objetos distintos
+console.log(copiaSuperficial.cliente === factura.cliente); // true: el cliente es compartido
+console.log(copiaSuperficial.socio === factura.socio);     // true: el socio es compartido
 
-// structuredClone() copia también los objetos anidados (cliente, socio, emisor)
+//structuredClone() copia también los objetos anidados.
 const duplicado = structuredClone(factura);
 duplicado.numero = "F-2026-0002";
-duplicado.concepto = "Suplementación / Entrenamiento";
 duplicado.unidades = 2;
-duplicado.precioUnitario = 20;
 duplicado.cliente.email = "juan.perez.jaen@ejemplo.com";
-duplicado.socio.tarifa = "mañanas";
 
-console.log(factura.cliente.email);   // juan.perez@ejemplo.com (sin modificar)
+console.log(factura.cliente.email);   // juan.perez@ejemplo.com: la original no cambia
 console.log(duplicado.cliente.email); // juan.perez.jaen@ejemplo.com
-console.log(factura.socio.tarifa);    // completa (sin modificar)
-console.log(duplicado.socio.tarifa);  // mañanas
 
-// Mostrar el duplicado en la página (#oferta)
+// Mostrar el duplicado en la página (#oferta).
 pintarFicha("#oferta", `Factura ${duplicado.numero}`, {
     Cliente: duplicado.cliente.nombre,
     Email: duplicado.cliente.email,
-    "Número de socio": duplicado.socio.numeroSocio,
-    Tarifa: duplicado.socio.tarifa,
     Concepto: duplicado.concepto,
     Unidades: duplicado.unidades,
-    Importe: `${(duplicado.unidades * duplicado.precioUnitario).toFixed(2)} ${configuracion.moneda}`,
+    Importe: `${duplicado.unidades * duplicado.precioUnitario} ${configuracion.moneda}`,
 });
